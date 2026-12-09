@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วงล้อสุ่มตัวอักษร ก–ฮ | เกมจับของขวัญ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Kanit', 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #fff7ed 0%, #fef2f2 45%, #f8fafc 100%);
+      min-height: 100vh;
+    }
+    .wheel-shadow {
+      filter: drop-shadow(0 18px 32px rgba(15, 23, 42, 0.16));
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .pointer-bounce {
+      animation: floatSlow 2.2s ease-in-out infinite;
+    }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full shadow-lg text-sm font-medium bg-slate-900 text-white transition-all duration-300"></div>
+
+  <!-- Top Header -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-md shrink-0 text-xl">
+        🎁
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">วงล้อสุ่มตัวอักษร ก–ฮ</h1>
+        <p class="text-xs text-slate-500 truncate">สุ่มตัวอักษรลับสำหรับวันมอบของขวัญ (ซ้ำได้ • ครบ 44 ตัว)</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="muteBtn" type="button" title="เปิด/ปิดเสียง" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+        <span id="muteIcon">🔊</span>
+        <span id="muteLabel">เสียงเปิด</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="w-full max-w-5xl mx-auto px-4 py-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8">
+
+    <!-- Left/Center: Wheel Stage -->
+    <section class="w-full max-w-[460px] flex flex-col items-center">
+      <!-- Pointer -->
+      <div class="relative z-20 -mb-5 pointer-bounce">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-md">
+          <path d="M22 42L6 12C4.2 8.6 6.7 4 10.6 4H33.4C37.3 4 39.8 8.6 38 12L22 42Z" fill="#e11d48" stroke="#ffffff" stroke-width="3"/>
+          <circle cx="22" cy="13" r="4" fill="#ffffff"/>
+        </svg>
+      </div>
+
+      <!-- Wheel Canvas Container -->
+      <div class="relative w-full aspect-square max-w-[420px] flex items-center justify-center">
+        <canvas id="wheelCanvas" class="w-full h-full wheel-shadow rounded-full cursor-pointer"></canvas>
+        <!-- Center Cap -->
+        <button id="centerSpinBtn" type="button" aria-label="หมุนวงล้อ" class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-4 border-rose-500 shadow-xl flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition z-10">
+          <span class="text-xs sm:text-sm font-bold text-rose-600 leading-tight">หมุน!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right: Player Controls & Rules -->
+    <section class="w-full max-w-md flex flex-col gap-4">
+      <!-- Player Input Card -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-100">
+            ✨ พร้อมสุ่มตัวอักษร
+          </span>
+          <span class="text-xs font-medium text-slate-400">ไม่เก็บประวัติบนเว็บ</span>
+        </div>
+
+        <label for="playerNameInput" class="block text-sm font-semibold text-slate-700 mb-1.5">
+          ใส่ชื่อของคุณก่อนกดสุ่ม
+        </label>
+        <input
+          id="playerNameInput"
+          type="text"
+          maxlength="32"
+          placeholder="เช่น แมน, มุก, ต้น..."
+          autocomplete="off"
+          class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 outline-none text-base font-medium transition mb-2"
+        />
+        <p id="nameError" class="text-xs text-rose-600 font-medium mb-3 hidden">
+          กรุณาใส่ชื่อผู้เล่นก่อนกดหมุนวงล้อครับ
+        </p>
+
+        <button
+          id="spinBtn"
+          type="button"
+          class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:brightness-105 active:scale-[0.99] text-white font-bold text-lg shadow-md shadow-rose-500/20 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
+        >
+          <span>🎯</span>
+          <span id="spinBtnText">กดหมุนวงล้อสุ่มตัวอักษร</span>
+        </button>
+      </div>
+
+      <!-- How to Play Card -->
+      <div class="bg-white/85 rounded-3xl p-5 border border-slate-200/70 shadow-sm space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span>📋</span> กติกาการเล่น
+        </h2>
+        <ul class="text-sm text-slate-600 space-y-2">
+          <li class="flex items-start gap-2">
+            <span class="text-rose-500 font-bold">1.</span>
+            <span>พิมพ์ชื่อตัวเอง แล้วกดหมุนวงล้อ (ตัวอักษรมีครบ 44 ตัว และสุ่มซ้ำกันได้)</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-rose-500 font-bold">2.</span>
+            <span>กด <strong>บันทึกรูปเตือนความจำ</strong> เก็บไว้ในเครื่องตัวเอง เพื่อไปหาสิ่งของหรือยี่ห้อที่ขึ้นต้นด้วยตัวอักษรนั้น</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-rose-500 font-bold">3.</span>
+            <span>ระบบไม่เก็บประวัติการสุ่มไว้บนเว็บ ทุกคนเก็บผลของตัวเองไว้เซอร์ไพรส์ในวันมอบของขวัญได้เลย!</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Result Modal (Shown after spin) -->
+  <div id="resultModal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center relative animate-[fadeIn_0.2s_ease-out]">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold mb-3">
+        🎉 ผลสุ่มของคุณ
+      </div>
+
+      <p class="text-sm text-slate-500">ผู้เล่น: <strong id="resPlayerName" class="text-slate-900 text-base"></strong></p>
+
+      <div class="my-4 py-6 px-4 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-orange-50 border border-rose-100">
+        <div id="resLetter" class="text-7xl font-extrabold text-rose-600 leading-none mb-2">ก</div>
+        <div id="resLetterWord" class="text-lg font-bold text-slate-800">ก. ไก่</div>
+      </div>
+
+      <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+        หาสิ่งของ หรือยี่ห้อที่ขึ้นต้นด้วย <strong id="resLetterInline" class="text-slate-800"></strong> สำหรับวันมอบของขวัญ แล้วกดเซฟรูปเก็บไว้เตือนความจำนะครับ
+      </p>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="downloadCardBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <span>📥</span>
+          <span>บันทึกรูปเตือนความจำ (.png)</span>
+        </button>
+
+        <button id="closeResultBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          ปิดหน้าต่าง &amp; เล่นต่อ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen Canvas for Generating Downloadable Reminder PNG -->
+  <canvas id="cardCanvas" width="900" height="1120" class="hidden"></canvas>
+
+  <script>
+    // 1. All 44 Thai Consonants
+    const THAI_LETTERS = [
+      { char: 'ก', word: 'ก. ไก่' },
+      { char: 'ข', word: 'ข. ไข่' },
+      { char: 'ฃ', word: 'ฃ. ขวด' },
+      { char: 'ค', word: 'ค. ควาย' },
+      { char: 'ฅ', word: 'ฅ. คน' },
+      { char: 'ฆ', word: 'ฆ. ระฆัง' },
+      { char: 'ง', word: 'ง. งู' },
+      { char: 'จ', word: 'จ. จาน' },
+      { char: 'ฉ', word: 'ฉ. ฉิ่ง' },
+      { char: 'ช', word: 'ช. ช้าง' },
+      { char: 'ซ', word: 'ซ. โซ่' },
+      { char: 'ฌ', word: 'ฌ. เฌอ' },
+      { char: 'ญ', word: 'ญ. หญิง' },
+      { char: 'ฎ', word: 'ฎ. ชฎา' },
+      { char: 'ฏ', word: 'ฏ. ปฏัก' },
+      { char: 'ฐ', word: 'ฐ. ฐาน' },
+      { char: 'ฑ', word: 'ฑ. มณโฑ' },
+      { char: 'ฒ', word: 'ฒ. ผู้เฒ่า' },
+      { char: 'ณ', word: 'ณ. เณร' },
+      { char: 'ด', word: 'ด. เด็ก' },
+      { char: 'ต', word: 'ต. เต่า' },
+      { char: 'ถ', word: 'ถ. ถุง' },
+      { char: 'ท', word: 'ท. ทหาร' },
+      { char: 'ธ', word: 'ธ. ธง' },
+      { char: 'น', word: 'น. หนู' },
+      { char: 'บ', word: 'บ. ใบไม้' },
+      { char: 'ป', word: 'ป. ปลา' },
+      { char: 'ผ', word: 'ผ. ผึ้ง' },
+      { char: 'ฝ', word: 'ฝ. ฝา' },
+      { char: 'พ', word: 'พ. พาน' },
+      { char: 'ฟ', word: 'ฟ. ฟัน' },
+      { char: 'ภ', word: 'ภ. สำเภา' },
+      { char: 'ม', word: 'ม. ม้า' },
+      { char: 'ย', word: 'ย. ยักษ์' },
+      { char: 'ร', word: 'ร. เรือ' },
+      { char: 'ล', word: 'ล. ลิง' },
+      { char: 'ว', word: 'ว. แหวน' },
+      { char: 'ศ', word: 'ศ. ศาลา' },
+      { char: 'ษ', word: 'ษ. ฤๅษี' },
+      { char: 'ส', word: 'ส. เสือ' },
+      { char: 'ห', word: 'ห. หีบ' },
+      { char: 'ฬ', word: 'ฬ. จุฬา' },
+      { char: 'อ', word: 'อ. อ่าง' },
+      { char: 'ฮ', word: 'ฮ. นกฮูก' }
+    ];
+
+    const SLICE_PALETTE = [
+      '#f43f5e', '#fb923c', '#facc15', '#4ade80',
+      '#2dd4bf', '#38bdf8', '#818cf8', '#c084fc',
+      '#f472b6', '#fb7185', '#f59e0b', '#34d399'
+    ];
+
+    // App State (in-memory only, no persistent data)
+    let state = {
+      rotation: 0,
+      isSpinning: false,
+      muted: false,
+      latestResult: null
+    };
+
+    // Audio Context (Web Audio API)
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTick() {
+      if (state.muted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.035);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      } catch (_) {}
+    }
+
+    function playWinChime() {
+      if (state.muted || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + idx * 0.09;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.14, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        } catch (_) {}
+      });
+    }
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2600);
+    }
+
+    // Wheel Drawing
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const ctx = wheelCanvas.getContext('2d');
+
+    function resizeWheelCanvas() {
+      const rect = wheelCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.max(280, Math.floor(rect.width));
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel(size);
+    }
+
+    function drawWheel(sizeOverride) {
+      const rect = wheelCanvas.getBoundingClientRect();
+      const size = sizeOverride || Math.max(280, Math.floor(rect.width));
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 8;
+      const count = THAI_LETTERS.length;
+      const sliceAngle = (2 * Math.PI) / count;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // Outer ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = state.rotation + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+
+        // Slice
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = SLICE_PALETTE[i % SLICE_PALETTE.length];
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.stroke();
+
+        // Label
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        const fontSize = Math.max(11, Math.round(radius * 0.088));
+        ctx.font = `700 ${fontSize}px Kanit, sans-serif`;
+        ctx.shadowColor = 'rgba(0,0,0,0.25)';
+        ctx.shadowBlur = 2;
+        ctx.fillText(THAI_LETTERS[i].char, radius - 12, 0);
+        ctx.restore();
+      }
+
+      // Inner decorative ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.24, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fill();
+    }
+
+    function getWinningIndex(rotation) {
+      const count = THAI_LETTERS.length;
+      const sliceAngle = (2 * Math.PI) / count;
+      const pointerAngle = -Math.PI / 2; // 12 o'clock
+      const rel = (((pointerAngle - rotation) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      return Math.floor(rel / sliceAngle) % count;
+    }
+
+    // Spin Logic
+    let animFrameId = null;
+    function startSpin() {
+      if (state.isSpinning) return;
+
+      const nameInput = document.getElementById('playerNameInput');
+      const nameError = document.getElementById('nameError');
+      const playerName = nameInput.value.trim();
+
+      if (!playerName) {
+        nameError.classList.remove('hidden');
+        nameInput.focus();
+        return;
+      }
+      nameError.classList.add('hidden');
+
+      ensureAudio();
+      state.isSpinning = true;
+      updateSpinButtonState();
+
+      const startRotation = state.rotation;
+      const extraTurns = (6 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+      const randomOffset = Math.random() * 2 * Math.PI;
+      const totalDelta = extraTurns + randomOffset;
+      const duration = 4400 + Math.random() * 600;
+      const startTime = performance.now();
+
+      let lastSliceIdx = getWinningIndex(startRotation);
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 4);
+        state.rotation = startRotation + totalDelta * eased;
+        drawWheel();
+
+        const currentSliceIdx = getWinningIndex(state.rotation);
+        if (currentSliceIdx !== lastSliceIdx) {
+          playTick();
+          lastSliceIdx = currentSliceIdx;
+        }
+
+        if (t < 1) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          state.isSpinning = false;
+          updateSpinButtonState();
+          const winnerIdx = getWinningIndex(state.rotation);
+          const letterObj = THAI_LETTERS[winnerIdx];
+          handleSpinComplete(playerName, letterObj);
+        }
+      }
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function updateSpinButtonState() {
+      const spinBtn = document.getElementById('spinBtn');
+      const spinBtnText = document.getElementById('spinBtnText');
+      const centerBtn = document.getElementById('centerSpinBtn');
+      spinBtn.disabled = state.isSpinning;
+      centerBtn.disabled = state.isSpinning;
+      spinBtnText.textContent = state.isSpinning ? 'กำลังหมุน...' : 'กดหมุนวงล้อสุ่มตัวอักษร';
+    }
+
+    function handleSpinComplete(playerName, letterObj) {
+      playWinChime();
+      if (typeof confetti === 'function') {
+        try {
+          confetti({ particleCount: 70, spread: 65, origin: { y: 0.55 } });
+        } catch (_) {}
+      }
+
+      const entry = {
+        name: playerName,
+        char: letterObj.char,
+        word: letterObj.word,
+        timestamp: new Date().toISOString()
+      };
+
+      state.latestResult = entry;
+      document.getElementById('playerNameInput').value = '';
+
+      // Show Result Modal
+      document.getElementById('resPlayerName').textContent = entry.name;
+      document.getElementById('resLetter').textContent = entry.char;
+      document.getElementById('resLetterWord').textContent = entry.word;
+      document.getElementById('resLetterInline').textContent = entry.word;
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    // Downloadable Reminder PNG Generator
+    function downloadReminderCard(entry) {
+      if (!entry) return;
+      const canvas = document.getElementById('cardCanvas');
+      const c = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const bg = c.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#fff1f2');
+      bg.addColorStop(0.5, '#fffbeb');
+      bg.addColorStop(1, '#fef2f2');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      c.fillStyle = 'rgba(244, 63, 94, 0.08)';
+      c.beginPath();
+      c.arc(110, 130, 160, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(245, 158, 11, 0.1)';
+      c.beginPath();
+      c.arc(W - 90, H - 120, 200, 0, Math.PI * 2);
+      c.fill();
+
+      const pad = 56;
+      c.save();
+      c.shadowColor = 'rgba(15, 23, 42, 0.12)';
+      c.shadowBlur = 36;
+      c.shadowOffsetY = 14;
+      roundRect(c, pad, pad, W - pad * 2, H - pad * 2, 44);
+      c.fillStyle = '#ffffff';
+      c.fill();
+      c.restore();
+
+      c.fillStyle = '#ffe4e6';
+      roundRect(c, W / 2 - 200, 112, 400, 56, 28);
+      c.fill();
+      c.fillStyle = '#e11d48';
+      c.font = '700 26px Kanit, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('🎁 การ์ดเตือนความจำ • จับของขวัญ', W / 2, 140);
+
+      c.fillStyle = '#64748b';
+      c.font = '500 28px Kanit, sans-serif';
+      c.fillText('ผู้เล่น', W / 2, 230);
+
+      c.fillStyle = '#0f172a';
+      c.font = '800 54px Kanit, sans-serif';
+      c.fillText(entry.name, W / 2, 294);
+
+      const boxX = 140;
+      const boxY = 360;
+      const boxW = W - 280;
+      const boxH = 410;
+      const boxGrad = c.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+      boxGrad.addColorStop(0, '#f43f5e');
+      boxGrad.addColorStop(1, '#f59e0b');
+      roundRect(c, boxX, boxY, boxW, boxH, 36);
+      c.fillStyle = boxGrad;
+      c.fill();
+
+      c.fillStyle = '#ffffff';
+      c.font = '800 240px Kanit, sans-serif';
+      c.fillText(entry.char, W / 2, boxY + 175);
+
+      c.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      c.font = '700 44px Kanit, sans-serif';
+      c.fillText(entry.word, W / 2, boxY + 340);
+
+      c.fillStyle = '#334155';
+      c.font = '600 30px Kanit, sans-serif';
+      c.fillText(`หาสิ่งของ หรือยี่ห้อที่ขึ้นต้นด้วย "${entry.char}"`, W / 2, 855);
+
+      c.fillStyle = '#64748b';
+      c.font = '400 24px Kanit, sans-serif';
+      c.fillText('เก็บไว้เป็นความลับ เพื่อเซอร์ไพรส์ในวันมอบของขวัญ!', W / 2, 905);
+
+      const dateStr = formatThaiDate(entry.timestamp);
+      c.fillStyle = '#94a3b8';
+      c.font = '400 22px Kanit, sans-serif';
+      c.fillText(`สุ่มเมื่อ ${dateStr}`, W / 2, 995);
+
+      const link = document.createElement('a');
+      const safeName = entry.name.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, '_');
+      link.download = `reminder-${safeName}-${entry.char}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('บันทึกรูปเตือนความจำเรียบร้อยแล้ว!');
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function formatThaiDate(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('th-TH', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (_) {
+        return iso;
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('spinBtn').addEventListener('click', startSpin);
+    document.getElementById('centerSpinBtn').addEventListener('click', startSpin);
+    wheelCanvas.addEventListener('click', startSpin);
+
+    document.getElementById('playerNameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') startSpin();
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      document.getElementById('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+      document.getElementById('muteLabel').textContent = state.muted ? 'เสียงปิด' : 'เสียงเปิด';
+    });
+
+    document.getElementById('downloadCardBtn').addEventListener('click', () => {
+      downloadReminderCard(state.latestResult);
+    });
+
+    document.getElementById('closeResultBtn').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.add('hidden');
+      document.getElementById('playerNameInput').focus();
+    });
+
+    window.addEventListener('resize', resizeWheelCanvas);
+
+    // Init
+    window.addEventListener('load', () => {
+      resizeWheelCanvas();
+    });
+  </script>
+</body>
+</html>
