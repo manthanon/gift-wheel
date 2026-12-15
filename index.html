@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>วงล้อสุ่มตัวอักษร ก–ฮ | เกมจับของขวัญ</title>
+  <title>วงล้อสุ่ม 20 สี | เกมจับของขวัญ</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,12 +39,12 @@
   <!-- Top Header -->
   <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-md shrink-0 text-xl">
-        🎁
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-500 to-sky-500 text-white flex items-center justify-center shadow-md shrink-0 text-xl">
+        🎨
       </div>
       <div class="min-w-0">
-        <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">วงล้อสุ่มตัวอักษร ก–ฮ</h1>
-        <p class="text-xs text-slate-500 truncate">สุ่มตัวอักษรลับสำหรับวันมอบของขวัญ (ซ้ำได้ • ครบ 44 ตัว)</p>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">วงล้อสุ่ม 20 สี</h1>
+        <p class="text-xs text-slate-500 truncate">สุ่มสีลับสำหรับวันมอบของขวัญ (ซ้ำได้ • ครบ 20 สี)</p>
       </div>
     </div>
 
@@ -85,7 +85,7 @@
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
         <div class="flex items-center justify-between mb-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-100">
-            ✨ พร้อมสุ่มตัวอักษร
+            ✨ พร้อมสุ่มสี
           </span>
           <span class="text-xs font-medium text-slate-400">ไม่เก็บประวัติบนเว็บ</span>
         </div>
@@ -111,7 +111,7 @@
           class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:brightness-105 active:scale-[0.99] text-white font-bold text-lg shadow-md shadow-rose-500/20 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
         >
           <span>🎯</span>
-          <span id="spinBtnText">กดหมุนวงล้อสุ่มตัวอักษร</span>
+          <span id="spinBtnText">กดหมุนวงล้อสุ่มสี</span>
         </button>
       </div>
 
@@ -123,11 +123,11 @@
         <ul class="text-sm text-slate-600 space-y-2">
           <li class="flex items-start gap-2">
             <span class="text-rose-500 font-bold">1.</span>
-            <span>พิมพ์ชื่อตัวเอง แล้วกดหมุนวงล้อ (ตัวอักษรมีครบ 44 ตัว และสุ่มซ้ำกันได้)</span>
+            <span>พิมพ์ชื่อตัวเอง แล้วกดหมุนวงล้อ (มีทั้งหมด 20 สี และสุ่มซ้ำกันได้)</span>
           </li>
           <li class="flex items-start gap-2">
             <span class="text-rose-500 font-bold">2.</span>
-            <span>กด <strong>บันทึกรูปเตือนความจำ</strong> เก็บไว้ในเครื่องตัวเอง เพื่อไปหาสิ่งของหรือยี่ห้อที่ขึ้นต้นด้วยตัวอักษรนั้น</span>
+            <span>กด <strong>บันทึกรูปเตือนความจำ</strong> เก็บไว้ในเครื่องตัวเอง เพื่อไปหาสิ่งของหรือแพ็กเกจที่มีสีนั้นเป็นหลัก</span>
           </li>
           <li class="flex items-start gap-2">
             <span class="text-rose-500 font-bold">3.</span>
@@ -147,13 +147,12 @@
 
       <p class="text-sm text-slate-500">ผู้เล่น: <strong id="resPlayerName" class="text-slate-900 text-base"></strong></p>
 
-      <div class="my-4 py-6 px-4 rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50 to-orange-50 border border-rose-100">
-        <div id="resLetter" class="text-7xl font-extrabold text-rose-600 leading-none mb-2">ก</div>
-        <div id="resLetterWord" class="text-lg font-bold text-slate-800">ก. ไก่</div>
+      <div id="resColorBox" class="my-4 py-8 px-4 rounded-2xl border-2 border-slate-200 shadow-inner transition-colors">
+        <div id="resColorName" class="text-4xl sm:text-5xl font-extrabold leading-tight">สีฟ้า</div>
       </div>
 
       <p class="text-xs text-slate-500 mb-5 leading-relaxed">
-        หาสิ่งของ หรือยี่ห้อที่ขึ้นต้นด้วย <strong id="resLetterInline" class="text-slate-800"></strong> สำหรับวันมอบของขวัญ แล้วกดเซฟรูปเก็บไว้เตือนความจำนะครับ
+        หาสิ่งของ หรือแพ็กเกจที่มี <strong id="resColorInline" class="text-slate-800"></strong> เป็นหลักสำหรับวันมอบของขวัญ แล้วกดเซฟรูปเก็บไว้เตือนความจำนะครับ
       </p>
 
       <div class="flex flex-col gap-2.5">
@@ -173,58 +172,28 @@
   <canvas id="cardCanvas" width="900" height="1120" class="hidden"></canvas>
 
   <script>
-    // 1. All 44 Thai Consonants
-    const THAI_LETTERS = [
-      { char: 'ก', word: 'ก. ไก่' },
-      { char: 'ข', word: 'ข. ไข่' },
-      { char: 'ฃ', word: 'ฃ. ขวด' },
-      { char: 'ค', word: 'ค. ควาย' },
-      { char: 'ฅ', word: 'ฅ. คน' },
-      { char: 'ฆ', word: 'ฆ. ระฆัง' },
-      { char: 'ง', word: 'ง. งู' },
-      { char: 'จ', word: 'จ. จาน' },
-      { char: 'ฉ', word: 'ฉ. ฉิ่ง' },
-      { char: 'ช', word: 'ช. ช้าง' },
-      { char: 'ซ', word: 'ซ. โซ่' },
-      { char: 'ฌ', word: 'ฌ. เฌอ' },
-      { char: 'ญ', word: 'ญ. หญิง' },
-      { char: 'ฎ', word: 'ฎ. ชฎา' },
-      { char: 'ฏ', word: 'ฏ. ปฏัก' },
-      { char: 'ฐ', word: 'ฐ. ฐาน' },
-      { char: 'ฑ', word: 'ฑ. มณโฑ' },
-      { char: 'ฒ', word: 'ฒ. ผู้เฒ่า' },
-      { char: 'ณ', word: 'ณ. เณร' },
-      { char: 'ด', word: 'ด. เด็ก' },
-      { char: 'ต', word: 'ต. เต่า' },
-      { char: 'ถ', word: 'ถ. ถุง' },
-      { char: 'ท', word: 'ท. ทหาร' },
-      { char: 'ธ', word: 'ธ. ธง' },
-      { char: 'น', word: 'น. หนู' },
-      { char: 'บ', word: 'บ. ใบไม้' },
-      { char: 'ป', word: 'ป. ปลา' },
-      { char: 'ผ', word: 'ผ. ผึ้ง' },
-      { char: 'ฝ', word: 'ฝ. ฝา' },
-      { char: 'พ', word: 'พ. พาน' },
-      { char: 'ฟ', word: 'ฟ. ฟัน' },
-      { char: 'ภ', word: 'ภ. สำเภา' },
-      { char: 'ม', word: 'ม. ม้า' },
-      { char: 'ย', word: 'ย. ยักษ์' },
-      { char: 'ร', word: 'ร. เรือ' },
-      { char: 'ล', word: 'ล. ลิง' },
-      { char: 'ว', word: 'ว. แหวน' },
-      { char: 'ศ', word: 'ศ. ศาลา' },
-      { char: 'ษ', word: 'ษ. ฤๅษี' },
-      { char: 'ส', word: 'ส. เสือ' },
-      { char: 'ห', word: 'ห. หีบ' },
-      { char: 'ฬ', word: 'ฬ. จุฬา' },
-      { char: 'อ', word: 'อ. อ่าง' },
-      { char: 'ฮ', word: 'ฮ. นกฮูก' }
-    ];
-
-    const SLICE_PALETTE = [
-      '#f43f5e', '#fb923c', '#facc15', '#4ade80',
-      '#2dd4bf', '#38bdf8', '#818cf8', '#c084fc',
-      '#f472b6', '#fb7185', '#f59e0b', '#34d399'
+    // 20 Distinct Colors
+    const WHEEL_COLORS = [
+      { name: 'สีแดง', hex: '#EF4444', darkText: false },
+      { name: 'สีส้ม', hex: '#F97316', darkText: false },
+      { name: 'สีเหลือง', hex: '#FACC15', darkText: true },
+      { name: 'สีเขียวอ่อน', hex: '#84CC16', darkText: true },
+      { name: 'สีเขียวเข้ม', hex: '#16A34A', darkText: false },
+      { name: 'สีเขียวมิ้นต์', hex: '#2DD4BF', darkText: true },
+      { name: 'สีฟ้า', hex: '#38BDF8', darkText: true },
+      { name: 'สีน้ำเงิน', hex: '#2563EB', darkText: false },
+      { name: 'สีกรมท่า', hex: '#1E3A8A', darkText: false },
+      { name: 'สีม่วง', hex: '#9333EA', darkText: false },
+      { name: 'สีม่วงอ่อน', hex: '#C084FC', darkText: true },
+      { name: 'สีชมพู', hex: '#EC4899', darkText: false },
+      { name: 'สีชมพูอ่อน', hex: '#F9A8D4', darkText: true },
+      { name: 'สีแดงเลือดหมู', hex: '#991B1B', darkText: false },
+      { name: 'สีน้ำตาล', hex: '#92400E', darkText: false },
+      { name: 'สีครีม', hex: '#E7D3B0', darkText: true },
+      { name: 'สีขาว', hex: '#F8FAFC', darkText: true },
+      { name: 'สีเทา', hex: '#94A3B8', darkText: true },
+      { name: 'สีดำ', hex: '#1E293B', darkText: false },
+      { name: 'สีทอง', hex: '#D97706', darkText: false }
     ];
 
     // App State (in-memory only, no persistent data)
@@ -315,7 +284,7 @@
       const cx = size / 2;
       const cy = size / 2;
       const radius = size / 2 - 8;
-      const count = THAI_LETTERS.length;
+      const count = WHEEL_COLORS.length;
       const sliceAngle = (2 * Math.PI) / count;
 
       ctx.clearRect(0, 0, size, size);
@@ -329,16 +298,17 @@
       for (let i = 0; i < count; i++) {
         const startAngle = state.rotation + i * sliceAngle;
         const endAngle = startAngle + sliceAngle;
+        const item = WHEEL_COLORS[i];
 
         // Slice
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, radius, startAngle, endAngle);
         ctx.closePath();
-        ctx.fillStyle = SLICE_PALETTE[i % SLICE_PALETTE.length];
+        ctx.fillStyle = item.hex;
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
         ctx.stroke();
 
         // Label
@@ -347,24 +317,26 @@
         ctx.rotate(startAngle + sliceAngle / 2);
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffffff';
-        const fontSize = Math.max(11, Math.round(radius * 0.088));
+        ctx.fillStyle = item.darkText ? '#0f172a' : '#ffffff';
+        const fontSize = Math.max(10, Math.round(radius * 0.068));
         ctx.font = `700 ${fontSize}px Kanit, sans-serif`;
-        ctx.shadowColor = 'rgba(0,0,0,0.25)';
-        ctx.shadowBlur = 2;
-        ctx.fillText(THAI_LETTERS[i].char, radius - 12, 0);
+        if (!item.darkText) {
+          ctx.shadowColor = 'rgba(0,0,0,0.28)';
+          ctx.shadowBlur = 2;
+        }
+        ctx.fillText(item.name, radius - 14, 0);
         ctx.restore();
       }
 
       // Inner decorative ring
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 0.24, 0, 2 * Math.PI);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.fill();
     }
 
     function getWinningIndex(rotation) {
-      const count = THAI_LETTERS.length;
+      const count = WHEEL_COLORS.length;
       const sliceAngle = (2 * Math.PI) / count;
       const pointerAngle = -Math.PI / 2; // 12 o'clock
       const rel = (((pointerAngle - rotation) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -419,8 +391,8 @@
           state.isSpinning = false;
           updateSpinButtonState();
           const winnerIdx = getWinningIndex(state.rotation);
-          const letterObj = THAI_LETTERS[winnerIdx];
-          handleSpinComplete(playerName, letterObj);
+          const colorObj = WHEEL_COLORS[winnerIdx];
+          handleSpinComplete(playerName, colorObj);
         }
       }
 
@@ -434,10 +406,10 @@
       const centerBtn = document.getElementById('centerSpinBtn');
       spinBtn.disabled = state.isSpinning;
       centerBtn.disabled = state.isSpinning;
-      spinBtnText.textContent = state.isSpinning ? 'กำลังหมุน...' : 'กดหมุนวงล้อสุ่มตัวอักษร';
+      spinBtnText.textContent = state.isSpinning ? 'กำลังหมุน...' : 'กดหมุนวงล้อสุ่มสี';
     }
 
-    function handleSpinComplete(playerName, letterObj) {
+    function handleSpinComplete(playerName, colorObj) {
       playWinChime();
       if (typeof confetti === 'function') {
         try {
@@ -447,8 +419,9 @@
 
       const entry = {
         name: playerName,
-        char: letterObj.char,
-        word: letterObj.word,
+        colorName: colorObj.name,
+        hex: colorObj.hex,
+        darkText: colorObj.darkText,
         timestamp: new Date().toISOString()
       };
 
@@ -457,9 +430,12 @@
 
       // Show Result Modal
       document.getElementById('resPlayerName').textContent = entry.name;
-      document.getElementById('resLetter').textContent = entry.char;
-      document.getElementById('resLetterWord').textContent = entry.word;
-      document.getElementById('resLetterInline').textContent = entry.word;
+      const colorBox = document.getElementById('resColorBox');
+      const colorNameEl = document.getElementById('resColorName');
+      colorBox.style.backgroundColor = entry.hex;
+      colorNameEl.textContent = entry.colorName;
+      colorNameEl.style.color = entry.darkText ? '#0f172a' : '#ffffff';
+      document.getElementById('resColorInline').textContent = entry.colorName;
       document.getElementById('resultModal').classList.remove('hidden');
     }
 
@@ -474,7 +450,7 @@
       const bg = c.createLinearGradient(0, 0, W, H);
       bg.addColorStop(0, '#fff1f2');
       bg.addColorStop(0.5, '#fffbeb');
-      bg.addColorStop(1, '#fef2f2');
+      bg.addColorStop(1, '#f0f9ff');
       c.fillStyle = bg;
       c.fillRect(0, 0, W, H);
 
@@ -482,7 +458,7 @@
       c.beginPath();
       c.arc(110, 130, 160, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = 'rgba(245, 158, 11, 0.1)';
+      c.fillStyle = 'rgba(56, 189, 248, 0.1)';
       c.beginPath();
       c.arc(W - 90, H - 120, 200, 0, Math.PI * 2);
       c.fill();
@@ -504,7 +480,7 @@
       c.font = '700 26px Kanit, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('🎁 การ์ดเตือนความจำ • จับของขวัญ', W / 2, 140);
+      c.fillText('🎨 การ์ดเตือนความจำ • จับของขวัญ', W / 2, 140);
 
       c.fillStyle = '#64748b';
       c.font = '500 28px Kanit, sans-serif';
@@ -518,24 +494,20 @@
       const boxY = 360;
       const boxW = W - 280;
       const boxH = 410;
-      const boxGrad = c.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
-      boxGrad.addColorStop(0, '#f43f5e');
-      boxGrad.addColorStop(1, '#f59e0b');
       roundRect(c, boxX, boxY, boxW, boxH, 36);
-      c.fillStyle = boxGrad;
+      c.fillStyle = entry.hex;
       c.fill();
+      c.lineWidth = 4;
+      c.strokeStyle = '#cbd5e1';
+      c.stroke();
 
-      c.fillStyle = '#ffffff';
-      c.font = '800 240px Kanit, sans-serif';
-      c.fillText(entry.char, W / 2, boxY + 175);
-
-      c.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      c.font = '700 44px Kanit, sans-serif';
-      c.fillText(entry.word, W / 2, boxY + 340);
+      c.fillStyle = entry.darkText ? '#0f172a' : '#ffffff';
+      c.font = '800 84px Kanit, sans-serif';
+      c.fillText(entry.colorName, W / 2, boxY + boxH / 2);
 
       c.fillStyle = '#334155';
       c.font = '600 30px Kanit, sans-serif';
-      c.fillText(`หาสิ่งของ หรือยี่ห้อที่ขึ้นต้นด้วย "${entry.char}"`, W / 2, 855);
+      c.fillText(`หาสิ่งของ หรือแพ็กเกจที่มี "${entry.colorName}" เป็นหลัก`, W / 2, 855);
 
       c.fillStyle = '#64748b';
       c.font = '400 24px Kanit, sans-serif';
@@ -548,7 +520,7 @@
 
       const link = document.createElement('a');
       const safeName = entry.name.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, '_');
-      link.download = `reminder-${safeName}-${entry.char}.png`;
+      link.download = `reminder-${safeName}-${entry.colorName}.png`;
       link.href = canvas.toDataURL('image/png');
       document.body.appendChild(link);
       link.click();
