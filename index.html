@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>วงล้อสุ่ม 20 สี | เกมจับของขวัญ</title>
+  <title>วงล้อสุ่ม 20 สี (ไม่ซ้ำ) | เกมจับของขวัญ</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -34,7 +34,7 @@
 <body class="text-slate-800 antialiased selection:bg-rose-200 selection:text-rose-900">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full shadow-lg text-sm font-medium bg-slate-900 text-white transition-all duration-300"></div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full shadow-lg text-sm font-medium bg-slate-900 text-white transition-all duration-300 max-w-[90vw] text-center"></div>
 
   <!-- Top Header -->
   <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
@@ -44,17 +44,30 @@
       </div>
       <div class="min-w-0">
         <h1 class="text-lg sm:text-xl font-bold text-slate-900 truncate">วงล้อสุ่ม 20 สี</h1>
-        <p class="text-xs text-slate-500 truncate">สุ่มสีลับสำหรับวันมอบของขวัญ (ซ้ำได้ • ครบ 20 สี)</p>
+        <p class="text-xs text-slate-500 truncate">ไม่ซ้ำกันข้ามเครื่อง • เชื่อมข้อมูลกลางผ่าน Google Sheets</p>
       </div>
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
-      <button id="muteBtn" type="button" title="เปิด/ปิดเสียง" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+      <button id="refreshBtn" type="button" title="อัปเดตสีที่เหลือ" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+        <span id="refreshIcon">🔄</span>
+        <span class="hidden sm:inline">อัปเดต</span>
+      </button>
+      <button id="muteBtn" type="button" title="เปิด/ปิดเสียง" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium shadow-sm transition flex items-center gap-1.5">
         <span id="muteIcon">🔊</span>
-        <span id="muteLabel">เสียงเปิด</span>
+        <span id="muteLabel" class="hidden sm:inline">เสียงเปิด</span>
       </button>
     </div>
   </header>
+
+  <!-- Setup Warning Banner (shown only when SCRIPT_URL is still placeholder) -->
+  <div id="setupBanner" class="hidden w-full max-w-5xl mx-auto px-4 mt-2">
+    <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong>ยังไม่ได้เชื่อมต่อ Google Sheets:</strong> เปิดไฟล์ <code>index.html</code> แล้วนำ Web app URL มาวางแทนข้อความในบรรทัด <code>SCRIPT_URL</code> เพื่อให้ทุกคนสุ่มไม่ซ้ำกันข้ามเครื่องครับ (ตอนนี้เล่นแบบทดลองหมุนได้)
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main class="w-full max-w-5xl mx-auto px-4 py-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8">
@@ -73,9 +86,15 @@
       <div class="relative w-full aspect-square max-w-[420px] flex items-center justify-center">
         <canvas id="wheelCanvas" class="w-full h-full wheel-shadow rounded-full cursor-pointer"></canvas>
         <!-- Center Cap -->
-        <button id="centerSpinBtn" type="button" aria-label="หมุนวงล้อ" class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-4 border-rose-500 shadow-xl flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition z-10">
+        <button id="centerSpinBtn" type="button" aria-label="หมุนวงล้อ" class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-4 border-rose-500 shadow-xl flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition z-10 disabled:opacity-50">
           <span class="text-xs sm:text-sm font-bold text-rose-600 leading-tight">หมุน!</span>
         </button>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="mt-4 flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span id="statusText">กำลังโหลดรายการสีที่เหลือ...</span>
       </div>
     </section>
 
@@ -83,11 +102,11 @@
     <section class="w-full max-w-md flex flex-col gap-4">
       <!-- Player Input Card -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-        <div class="flex items-center justify-between mb-3">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-100">
-            ✨ พร้อมสุ่มสี
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <span id="remainingBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-100">
+            🎨 เหลือ 20 / 20 สี
           </span>
-          <span class="text-xs font-medium text-slate-400">ไม่เก็บประวัติบนเว็บ</span>
+          <span class="text-xs font-medium text-slate-400">🔒 ชื่อผู้เล่นเป็นความลับ</span>
         </div>
 
         <label for="playerNameInput" class="block text-sm font-semibold text-slate-700 mb-1.5">
@@ -101,9 +120,7 @@
           autocomplete="off"
           class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 outline-none text-base font-medium transition mb-2"
         />
-        <p id="nameError" class="text-xs text-rose-600 font-medium mb-3 hidden">
-          กรุณาใส่ชื่อผู้เล่นก่อนกดหมุนวงล้อครับ
-        </p>
+        <p id="formError" class="text-xs text-rose-600 font-medium mb-3 hidden"></p>
 
         <button
           id="spinBtn"
@@ -113,6 +130,10 @@
           <span>🎯</span>
           <span id="spinBtnText">กดหมุนวงล้อสุ่มสี</span>
         </button>
+
+        <div id="soldOutBox" class="hidden mt-4 p-4 rounded-2xl bg-slate-100 border border-slate-200 text-center text-sm text-slate-700 font-medium">
+          🎉 สีทั้ง 20 สีถูกสุ่มครบหมดแล้วครับ!
+        </div>
       </div>
 
       <!-- How to Play Card -->
@@ -123,15 +144,11 @@
         <ul class="text-sm text-slate-600 space-y-2">
           <li class="flex items-start gap-2">
             <span class="text-rose-500 font-bold">1.</span>
-            <span>พิมพ์ชื่อตัวเอง แล้วกดหมุนวงล้อ (มีทั้งหมด 20 สี และสุ่มซ้ำกันได้)</span>
+            <span>พิมพ์ชื่อตัวเอง แล้วกดหมุนวงล้อ (1 ชื่อสุ่มได้ 1 ครั้ง เพื่อกันซ้ำ)</span>
           </li>
           <li class="flex items-start gap-2">
             <span class="text-rose-500 font-bold">2.</span>
-            <span>กด <strong>บันทึกรูปเตือนความจำ</strong> เก็บไว้ในเครื่องตัวเอง เพื่อไปหาสิ่งของหรือแพ็กเกจที่มีสีนั้นเป็นหลัก</span>
-          </li>
-          <li class="flex items-start gap-2">
-            <span class="text-rose-500 font-bold">3.</span>
-            <span>ระบบไม่เก็บประวัติการสุ่มไว้บนเว็บ ทุกคนเก็บผลของตัวเองไว้เซอร์ไพรส์ในวันมอบของขวัญได้เลย!</span>
+            <span>สีที่ออกแล้วจะถูกตัดออกจากวงล้อทันที ทุกเครื่องจะเห็นเฉพาะสีที่ยังเหลือ</span>
           </li>
         </ul>
       </div>
@@ -140,7 +157,7 @@
 
   <!-- Result Modal (Shown after spin) -->
   <div id="resultModal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center relative animate-[fadeIn_0.2s_ease-out]">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center relative">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold mb-3">
         🎉 ผลสุ่มของคุณ
       </div>
@@ -162,7 +179,7 @@
         </button>
 
         <button id="closeResultBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
-          ปิดหน้าต่าง &amp; เล่นต่อ
+          ปิดหน้าต่าง
         </button>
       </div>
     </div>
@@ -172,8 +189,14 @@
   <canvas id="cardCanvas" width="900" height="1120" class="hidden"></canvas>
 
   <script>
-    // 20 Distinct Colors
-    const WHEEL_COLORS = [
+    // =========================================================================
+    // วาง Web app URL จาก Google Apps Script ตรงนี้ครับ
+    // ตัวอย่าง: const SCRIPT_URL = "https://script.google.com/macros/s/AKfycb.../exec";
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwuEmRTegJKMJy3SSxc3iWZiX87Tz187vUBN3pozKmi-YH1kpwlKQU3xY0kNGZYuTwfRg/exec";
+
+    // 20 Distinct Colors (ต้องตรงกับใน Code.gs)
+    const ALL_COLORS = [
       { name: 'สีแดง', hex: '#EF4444', darkText: false },
       { name: 'สีส้ม', hex: '#F97316', darkText: false },
       { name: 'สีเหลือง', hex: '#FACC15', darkText: true },
@@ -196,10 +219,15 @@
       { name: 'สีทอง', hex: '#D97706', darkText: false }
     ];
 
-    // App State (in-memory only, no persistent data)
+    const isConfigured = SCRIPT_URL && !SCRIPT_URL.includes('PASTE_YOUR_GOOGLE_APPS_SCRIPT_URL_HERE');
+
+    // App State
     let state = {
+      usedColors: [],          // ชื่อสีที่ถูกใช้ไปแล้ว
+      availableColors: [...ALL_COLORS],
       rotation: 0,
       isSpinning: false,
+      isLoading: false,
       muted: false,
       latestResult: null
     };
@@ -261,7 +289,97 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.add('hidden');
-      }, 2600);
+      }, 3000);
+    }
+
+    function setFormError(msg) {
+      const errEl = document.getElementById('formError');
+      if (!msg) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      } else {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function updateStatusUI(mode, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      label.textContent = text;
+      if (mode === 'ok') dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      else if (mode === 'warn') dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+      else dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+    }
+
+    function syncAvailableColors(usedList) {
+      state.usedColors = Array.isArray(usedList) ? usedList : [];
+      state.availableColors = ALL_COLORS.filter(c => !state.usedColors.includes(c.name));
+
+      const remaining = state.availableColors.length;
+      document.getElementById('remainingBadge').textContent = `🎨 เหลือ ${remaining} / ${ALL_COLORS.length} สี`;
+
+      const soldOutBox = document.getElementById('soldOutBox');
+      if (remaining === 0) {
+        soldOutBox.classList.remove('hidden');
+      } else {
+        soldOutBox.classList.add('hidden');
+      }
+
+      updateSpinButtonState();
+      drawWheel();
+    }
+
+    function updateSpinButtonState() {
+      const spinBtn = document.getElementById('spinBtn');
+      const spinBtnText = document.getElementById('spinBtnText');
+      const centerBtn = document.getElementById('centerSpinBtn');
+      const empty = state.availableColors.length === 0;
+
+      const disabled = state.isSpinning || state.isLoading || empty;
+      spinBtn.disabled = disabled;
+      centerBtn.disabled = disabled;
+
+      if (empty) {
+        spinBtnText.textContent = 'สีถูกสุ่มครบแล้ว';
+      } else if (state.isSpinning) {
+        spinBtnText.textContent = 'กำลังหมุน...';
+      } else if (state.isLoading) {
+        spinBtnText.textContent = 'กำลังเชื่อมต่อ...';
+      } else {
+        spinBtnText.textContent = 'กดหมุนวงล้อสุ่มสี';
+      }
+    }
+
+    // Fetch current remaining colors from Google Sheets
+    async function loadAvailableFromServer(showNotice) {
+      if (!isConfigured) {
+        document.getElementById('setupBanner').classList.remove('hidden');
+        updateStatusUI('warn', 'โหมดทดลอง (ยังไม่เชื่อม Google Sheets)');
+        syncAvailableColors(state.usedColors);
+        return;
+      }
+
+      state.isLoading = true;
+      updateSpinButtonState();
+      updateStatusUI('warn', 'กำลังซิงค์ข้อมูลสีที่เหลือ...');
+
+      try {
+        const res = await fetch(SCRIPT_URL, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || 'Server error');
+
+        syncAvailableColors(data.usedColors || []);
+        updateStatusUI('ok', `เชื่อมต่อแล้ว • อัปเดตล่าสุด ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`);
+        if (showNotice) showToast('อัปเดตรายการสีที่เหลือเรียบร้อย');
+      } catch (err) {
+        updateStatusUI('err', 'เชื่อมต่อ Google Sheets ไม่ได้ กดอัปเดตอีกครั้ง');
+        showToast('ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้');
+      } finally {
+        state.isLoading = false;
+        updateSpinButtonState();
+      }
     }
 
     // Wheel Drawing
@@ -284,8 +402,8 @@
       const cx = size / 2;
       const cy = size / 2;
       const radius = size / 2 - 8;
-      const count = WHEEL_COLORS.length;
-      const sliceAngle = (2 * Math.PI) / count;
+      const items = state.availableColors;
+      const count = items.length;
 
       ctx.clearRect(0, 0, size, size);
 
@@ -295,19 +413,33 @@
       ctx.fillStyle = '#ffffff';
       ctx.fill();
 
+      if (count === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 22px Kanit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('สุ่มครบ 20 สีแล้ว', cx, cy - 36);
+        return;
+      }
+
+      const sliceAngle = (2 * Math.PI) / count;
+
       for (let i = 0; i < count; i++) {
         const startAngle = state.rotation + i * sliceAngle;
         const endAngle = startAngle + sliceAngle;
-        const item = WHEEL_COLORS[i];
+        const item = items[i];
 
-        // Slice
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, radius, startAngle, endAngle);
         ctx.closePath();
         ctx.fillStyle = item.hex;
         ctx.fill();
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = count === 1 ? 0 : 1.5;
         ctx.strokeStyle = 'rgba(255,255,255,0.9)';
         ctx.stroke();
 
@@ -318,7 +450,8 @@
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = item.darkText ? '#0f172a' : '#ffffff';
-        const fontSize = Math.max(10, Math.round(radius * 0.068));
+        const fontScale = count > 12 ? 0.068 : (count > 6 ? 0.085 : 0.1);
+        const fontSize = Math.max(10, Math.round(radius * fontScale));
         ctx.font = `700 ${fontSize}px Kanit, sans-serif`;
         if (!item.darkText) {
           ctx.shadowColor = 'rgba(0,0,0,0.28)';
@@ -335,42 +468,34 @@
       ctx.fill();
     }
 
-    function getWinningIndex(rotation) {
-      const count = WHEEL_COLORS.length;
+    function getWinningIndex(rotation, count) {
+      if (count <= 0) return -1;
       const sliceAngle = (2 * Math.PI) / count;
       const pointerAngle = -Math.PI / 2; // 12 o'clock
       const rel = (((pointerAngle - rotation) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       return Math.floor(rel / sliceAngle) % count;
     }
 
-    // Spin Logic
+    // Animate wheel to land precisely on winnerIndex
     let animFrameId = null;
-    function startSpin() {
-      if (state.isSpinning) return;
+    function animateToWinner(winnerIndex, onDone) {
+      const count = state.availableColors.length;
+      const sliceAngle = (2 * Math.PI) / count;
+      const pointerAngle = -Math.PI / 2;
+      // Random spot comfortably inside the slice (18% - 82%)
+      const insideOffset = (0.18 + Math.random() * 0.64) * sliceAngle;
+      const targetAngleMod = ((pointerAngle - (winnerIndex * sliceAngle + insideOffset)) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      const currentAngleMod = ((state.rotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      let forwardDiff = targetAngleMod - currentAngleMod;
+      if (forwardDiff < 0) forwardDiff += 2 * Math.PI;
 
-      const nameInput = document.getElementById('playerNameInput');
-      const nameError = document.getElementById('nameError');
-      const playerName = nameInput.value.trim();
-
-      if (!playerName) {
-        nameError.classList.remove('hidden');
-        nameInput.focus();
-        return;
-      }
-      nameError.classList.add('hidden');
-
-      ensureAudio();
-      state.isSpinning = true;
-      updateSpinButtonState();
-
+      const extraTurns = (6 + Math.floor(Math.random() * 3)) * 2 * Math.PI;
       const startRotation = state.rotation;
-      const extraTurns = (6 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
-      const randomOffset = Math.random() * 2 * Math.PI;
-      const totalDelta = extraTurns + randomOffset;
-      const duration = 4400 + Math.random() * 600;
+      const totalDelta = extraTurns + forwardDiff;
+      const duration = 4200 + Math.random() * 500;
       const startTime = performance.now();
 
-      let lastSliceIdx = getWinningIndex(startRotation);
+      let lastSliceIdx = getWinningIndex(startRotation, count);
 
       function step(now) {
         const elapsed = now - startTime;
@@ -379,20 +504,16 @@
         state.rotation = startRotation + totalDelta * eased;
         drawWheel();
 
-        const currentSliceIdx = getWinningIndex(state.rotation);
-        if (currentSliceIdx !== lastSliceIdx) {
+        const curIdx = getWinningIndex(state.rotation, count);
+        if (curIdx !== lastSliceIdx) {
           playTick();
-          lastSliceIdx = currentSliceIdx;
+          lastSliceIdx = curIdx;
         }
 
         if (t < 1) {
           animFrameId = requestAnimationFrame(step);
         } else {
-          state.isSpinning = false;
-          updateSpinButtonState();
-          const winnerIdx = getWinningIndex(state.rotation);
-          const colorObj = WHEEL_COLORS[winnerIdx];
-          handleSpinComplete(playerName, colorObj);
+          onDone();
         }
       }
 
@@ -400,16 +521,88 @@
       animFrameId = requestAnimationFrame(step);
     }
 
-    function updateSpinButtonState() {
-      const spinBtn = document.getElementById('spinBtn');
-      const spinBtnText = document.getElementById('spinBtnText');
-      const centerBtn = document.getElementById('centerSpinBtn');
-      spinBtn.disabled = state.isSpinning;
-      centerBtn.disabled = state.isSpinning;
-      spinBtnText.textContent = state.isSpinning ? 'กำลังหมุน...' : 'กดหมุนวงล้อสุ่มสี';
+    // Main Spin Flow
+    async function startSpin() {
+      if (state.isSpinning || state.isLoading || state.availableColors.length === 0) return;
+
+      const nameInput = document.getElementById('playerNameInput');
+      const playerName = nameInput.value.trim();
+
+      if (!playerName) {
+        setFormError('กรุณาใส่ชื่อผู้เล่นก่อนกดหมุนวงล้อครับ');
+        nameInput.focus();
+        return;
+      }
+      setFormError('');
+      ensureAudio();
+
+      state.isLoading = true;
+      updateSpinButtonState();
+
+      // Demo mode when SCRIPT_URL is not configured yet
+      if (!isConfigured) {
+        state.isLoading = false;
+        state.isSpinning = true;
+        updateSpinButtonState();
+
+        const pickIdx = Math.floor(Math.random() * state.availableColors.length);
+        const pickedColor = state.availableColors[pickIdx];
+        const nextUsed = [...state.usedColors, pickedColor.name];
+
+        animateToWinner(pickIdx, () => {
+          state.isSpinning = false;
+          handleSpinComplete(playerName, pickedColor, nextUsed);
+        });
+        return;
+      }
+
+      // Real mode: ask Google Apps Script to atomically reserve a unique color
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name: playerName })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (!data.ok) {
+          setFormError(data.message || 'ไม่สามารถสุ่มสีได้ กรุณาลองใหม่อีกครั้ง');
+          if (data.error === 'NO_COLORS_LEFT') {
+            await loadAvailableFromServer(false);
+          }
+          state.isLoading = false;
+          updateSpinButtonState();
+          return;
+        }
+
+        const pickedColor = data.color;
+        const nextUsed = data.usedColors || [...state.usedColors, pickedColor.name];
+
+        // Find picked color on current wheel; if wheel was stale, re-sync keeping picked color visible just for animation
+        let winnerIdx = state.availableColors.findIndex(c => c.name === pickedColor.name);
+        if (winnerIdx === -1) {
+          state.availableColors.push(pickedColor);
+          drawWheel();
+          winnerIdx = state.availableColors.length - 1;
+        }
+
+        state.isLoading = false;
+        state.isSpinning = true;
+        updateSpinButtonState();
+
+        animateToWinner(winnerIdx, () => {
+          state.isSpinning = false;
+          handleSpinComplete(playerName, pickedColor, nextUsed);
+        });
+      } catch (err) {
+        state.isLoading = false;
+        updateSpinButtonState();
+        setFormError('เชื่อมต่อ Google Sheets ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
+      }
     }
 
-    function handleSpinComplete(playerName, colorObj) {
+    function handleSpinComplete(playerName, colorObj, nextUsedColors) {
       playWinChime();
       if (typeof confetti === 'function') {
         try {
@@ -426,6 +619,7 @@
       };
 
       state.latestResult = entry;
+      state.pendingUsedColors = nextUsedColors;
       document.getElementById('playerNameInput').value = '';
 
       // Show Result Modal
@@ -437,6 +631,8 @@
       colorNameEl.style.color = entry.darkText ? '#0f172a' : '#ffffff';
       document.getElementById('resColorInline').textContent = entry.colorName;
       document.getElementById('resultModal').classList.remove('hidden');
+
+      updateSpinButtonState();
     }
 
     // Downloadable Reminder PNG Generator
@@ -563,6 +759,10 @@
       if (e.key === 'Enter') startSpin();
     });
 
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      loadAvailableFromServer(true);
+    });
+
     document.getElementById('muteBtn').addEventListener('click', () => {
       state.muted = !state.muted;
       document.getElementById('muteIcon').textContent = state.muted ? '🔇' : '🔊';
@@ -575,6 +775,10 @@
 
     document.getElementById('closeResultBtn').addEventListener('click', () => {
       document.getElementById('resultModal').classList.add('hidden');
+      if (state.pendingUsedColors) {
+        syncAvailableColors(state.pendingUsedColors);
+        state.pendingUsedColors = null;
+      }
       document.getElementById('playerNameInput').focus();
     });
 
@@ -583,6 +787,7 @@
     // Init
     window.addEventListener('load', () => {
       resizeWheelCanvas();
+      loadAvailableFromServer(false);
     });
   </script>
 </body>
